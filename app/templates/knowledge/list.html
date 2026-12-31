@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set page_title = "Knowledge" %}
+{% block title %}Knowledge · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-7xl p-4 sm:p-6">
+  {{ ui.setup_notices(settings.gemini_configured, settings.rebuild_required) }}
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <form class="relative grow sm:max-w-sm" action="/knowledge" role="search" hx-get="/partials/knowledge" hx-target="#library" hx-swap="outerHTML" hx-trigger="submit, input delay:300ms from:#library-search">
+      {{ icon("search", "pointer-events-none absolute top-2.5 left-3 text-muted-foreground") }}
+      <label class="sr-only" for="library-search">Search titles and file names</label>
+      <input class="field pl-9" id="library-search" type="search" name="q" value="{{ q }}" placeholder="Search titles and file names" maxlength="200">
+      <input type="hidden" name="status" value="{{ status }}" id="library-status">
+    </form>
+    <div class="flex gap-2 sm:ml-auto">
+      <button type="button" class="btn" data-open-dialog="note-dialog">{{ icon("notebook-pen") }}Write a note</button>
+      <button type="button" class="btn btn-primary" data-open-dialog="upload-dialog">{{ icon("upload") }}Upload files</button>
+    </div>
+  </div>
+  <div id="page-notice" class="mb-3" role="status" hidden></div>
+  <div id="bulk-bar" class="mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 px-4 py-2" hidden>
+    <p class="grow text-sm" role="status"><span data-bulk-count class="font-medium tabular-nums">0</span> selected</p>
+    <button type="button" class="btn btn-ghost" data-bulk="clear">Clear</button>
+    <button type="button" class="btn" data-bulk="reindex">{{ icon("refresh-cw") }}Reindex</button>
+    <button type="button" class="btn btn-danger" data-bulk="delete">{{ icon("trash-2") }}Delete</button>
+  </div>
+  {% include "knowledge/_table.html" %}
+</div>
+
+<dialog id="upload-dialog" class="dialog" aria-labelledby="upload-title">
+  <div class="mb-4 flex items-center justify-between">
+    <h2 id="upload-title" class="text-base">Upload files</h2>
+    <button type="button" class="btn btn-ghost btn-icon" data-close-dialog aria-label="Close">{{ icon("x") }}</button>
+  </div>
+  <label id="upload-zone" data-max-mb="{{ settings.max_upload_mb }}" class="flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-control px-6 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-text hover:bg-muted/50">
+    <span class="tile mb-3">{{ icon("upload") }}</span>
+    <span class="text-sm font-medium">Choose files or drop them here</span>
+    <span class="mt-1 text-sm text-muted-foreground">PDF, DOCX, Markdown, TXT or CSV, up to {{ settings.max_upload_mb }} MB each</span>
+    <input class="sr-only" type="file" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv">
+  </label>
+  <ul id="upload-results" class="mt-3 max-h-60 space-y-2 overflow-y-auto" aria-live="polite"></ul>
+  <p class="hint">Indexing sends the extracted text to Google Gemini. Only add documents you are allowed to share with that service.</p>
+</dialog>
+
+<dialog id="note-dialog" class="dialog" aria-labelledby="note-title">
+  <div class="mb-4 flex items-center justify-between">
+    <h2 id="note-title" class="text-base">Write a note</h2>
+    <button type="button" class="btn btn-ghost btn-icon" data-close-dialog aria-label="Close">{{ icon("x") }}</button>
+  </div>
+  <form class="space-y-4" data-api="/api/knowledge/context" data-next="/knowledge/{id}">
+    <div data-notice role="alert" hidden></div>
+    <div>
+      <label class="label" for="context-title">Title</label>
+      <input class="field" id="context-title" name="title" maxlength="200" required>
+    </div>
+    <div>
+      <label class="label" for="context-text">Text</label>
+      <textarea class="field" id="context-text" name="text" rows="8" required></textarea>
+      <p class="hint">You can edit it later. The text is sent to Google Gemini for indexing.</p>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button class="btn" type="button" data-close-dialog>Cancel</button>
+      <button class="btn btn-primary" type="submit">Add to knowledge</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

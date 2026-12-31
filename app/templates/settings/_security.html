@@ -1,0 +1,20 @@
+<form class="card divide-y" data-api="/api/auth/password" data-reset>
+  <div class="max-w-md space-y-4 p-5">
+    <div data-notice role="alert" hidden></div>
+    <input class="sr-only" type="text" autocomplete="username" value="{{ auth.username }}" tabindex="-1" aria-hidden="true" readonly>
+    <div>
+      <label class="label" for="current_password">Current password</label>
+      <input class="field" id="current_password" name="current_password" type="password" autocomplete="current-password" maxlength="256" required>
+    </div>
+    <div>
+      <label class="label" for="new_password">New password</label>
+      <input class="field" id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+      <p class="hint">At least 12 characters. Other sessions are signed out.</p>
+    </div>
+    <div>
+      <label class="label" for="new_password_confirm">Confirm new password</label>
+      <input class="field" id="new_password_confirm" name="new_password_confirm" type="password" autocomplete="new-password" maxlength="256" required>
+    </div>
+  </div>
+  <div class="flex justify-end px-5 py-3"><button class="btn btn-primary" type="submit">Change password</button></div>
+</form>

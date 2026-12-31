@@ -1,0 +1,78 @@
+{% import "_macros.html" as ui %}
+{% from "_macros.html" import icon %}
+{% set base = "q=" ~ (q|urlencode) ~ "&status=" ~ (status|urlencode) %}
+<div id="library" hx-get="/partials/knowledge?{{ base }}&page={{ page }}" hx-trigger="refresh{% if busy %}, every 2s{% endif %}" hx-swap="outerHTML">
+  <div class="mb-3 flex gap-1 overflow-x-auto" role="group" aria-label="Filter by status">
+    {% for value, label in [("", "All"), ("ready", "Ready"), ("processing", "Indexing"), ("pending", "Waiting"), ("failed", "Failed")] %}
+    <a class="filter" href="/knowledge?q={{ q|urlencode }}&status={{ value }}" data-status="{{ value }}" {% if status == value %}aria-current="true"{% endif %}>{{ label }} <span class="count">{{ counts.values()|sum if not value else counts.get(value, 0) }}</span></a>
+    {% endfor %}
+  </div>
+  {% if rows %}
+  <div class="card overflow-hidden">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b bg-muted/40 text-xs text-muted-foreground">
+        <tr>
+          <th class="w-10 py-2.5 pl-4" scope="col"><input type="checkbox" class="block" data-select-all aria-label="Select all items on this page"></th>
+          <th class="px-3 py-2.5 font-medium" scope="col">Title</th>
+          <th class="px-3 py-2.5 font-medium" scope="col">Status</th>
+          <th class="px-3 py-2.5 font-medium max-lg:hidden" scope="col">Type</th>
+          <th class="px-3 py-2.5 text-right font-medium max-lg:hidden" scope="col">Chunks</th>
+          <th class="px-3 py-2.5 font-medium max-xl:hidden" scope="col">Added</th>
+          <th class="px-3 py-2.5 max-sm:hidden" scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for row in rows %}
+        {% set item = row.item %}
+        <tr class="hover:bg-muted/40 has-checked:bg-primary/10">
+          <td class="py-3 pl-4"><input type="checkbox" class="block" value="{{ item.id }}" data-select aria-label="Select {{ item.title }}"></td>
+          <td class="w-full max-w-0 px-3 py-3">
+            <div class="flex items-center gap-3">
+              <span class="tile tile-muted max-sm:hidden">{{ icon(source_icons[item.source_type]) }}</span>
+              <div class="min-w-0">
+                <a class="block truncate font-medium hover:underline" href="/knowledge/{{ item.id }}">{{ item.title }}</a>
+                <span class="block truncate text-xs text-muted-foreground">{{ item.original_filename or "Written here" }} · {{ item.byte_size|filesize }}</span>
+              </div>
+            </div>
+            {% if item.last_error %}<p class="mt-2 text-xs text-critical">{{ item.last_error }}{% if row.active %} The previous version is still searchable.{% endif %}</p>{% endif %}
+          </td>
+          <td class="px-3 py-3">{{ ui.status_badge(row, progress.get(item.id)) }}</td>
+          <td class="px-3 py-3 whitespace-nowrap text-muted-foreground max-lg:hidden">{{ source_labels[item.source_type] }}</td>
+          <td class="px-3 py-3 text-right text-muted-foreground tabular-nums max-lg:hidden">{{ row.chunk_count }}</td>
+          <td class="px-3 py-3 whitespace-nowrap text-muted-foreground max-xl:hidden">{{ ui.time(item.created_at) }}</td>
+          <td class="px-3 py-3 max-sm:hidden">
+            <div class="flex justify-end gap-1">
+              {% if item.status in ("ready", "failed") %}
+              {% set verb = "Retry" if item.status == "failed" else "Reindex" %}
+              <button type="button" class="btn btn-ghost btn-icon" data-action="/api/knowledge/{{ item.id }}/reindex" aria-label="{{ verb }} {{ item.title }}" title="{{ verb }}">{{ icon("refresh-cw") }}</button>
+              {% endif %}
+              <button type="button" class="btn btn-ghost btn-icon hover:text-critical" data-action="/api/knowledge/{{ item.id }}" data-method="DELETE" data-confirm="{{ ui.delete_warning(item.title) }}" data-confirm-label="Delete" aria-label="Delete {{ item.title }}" title="Delete">{{ icon("trash-2") }}</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <nav class="mt-4 flex items-center justify-between text-sm" aria-label="Pages">
+    <span class="text-muted-foreground tabular-nums">Page {{ page }} of {{ pages }} · {{ total }} items</span>
+    <span class="flex gap-2">
+      {% if page > 1 %}<a class="btn" href="/knowledge?{{ base }}&page={{ page - 1 }}">Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn" href="/knowledge?{{ base }}&page={{ page + 1 }}">Next</a>{% endif %}
+    </span>
+  </nav>
+  {% endif %}
+  {% elif q or status %}
+  <div class="card">{% call ui.empty("search", "No matching items", "Try another search term or status.") %}<a class="btn mt-5" href="/knowledge">Show everything</a>{% endcall %}</div>
+  {% else %}
+  <div class="card">
+    {% call ui.empty("library", "Your library is empty", "Upload documents or write a note. Answers are based only on what you add here.") %}
+    <div class="mt-5 flex gap-2">
+      <button type="button" class="btn" data-open-dialog="note-dialog">{{ icon("notebook-pen") }}Write a note</button>
+      <button type="button" class="btn btn-primary" data-open-dialog="upload-dialog">{{ icon("upload") }}Upload files</button>
+    </div>
+    {% endcall %}
+  </div>
+  {% endif %}
+</div>

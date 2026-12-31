@@ -1,0 +1,21 @@
+{% from "_macros.html" import icon, time %}
+{% macro user_message(message=None) %}
+<article data-role="user" class="flex flex-col items-end">
+  <h3 class="sr-only">You</h3>
+  <p class="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-primary-foreground" data-content>{{ message.content if message }}</p>
+  {% if message %}<p class="mt-1 text-xs text-muted-foreground">{{ time(message.created_at) }}</p>{% endif %}
+</article>
+{% endmacro %}
+
+{% macro assistant_message(message=None) %}
+{% set state = (message.error or "This answer was interrupted.") if message and message.status != "complete" else "" %}
+<article data-role="assistant" class="flex gap-3">
+  <span class="avatar max-sm:hidden">{{ icon("sparkles") }}</span>
+  <div class="min-w-0 grow">
+    <h3 class="sr-only">Assistant</h3>
+    <div class="w-fit max-w-full rounded-2xl rounded-tl-md bg-muted px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap empty:hidden" data-content>{{ message.content if message }}</div>
+    <p class="mt-2 text-sm text-muted-foreground" data-state role="status" {% if not state %}hidden{% endif %}>{{ state }}</p>
+    <button type="button" class="btn btn-ghost mt-1 min-h-8 px-2 text-xs" data-copy {% if not message or not message.content %}hidden{% endif %}>{{ icon("copy", "size-3.5") }}<span data-copy-label>Copy answer</span></button>
+  </div>
+</article>
+{% endmacro %}

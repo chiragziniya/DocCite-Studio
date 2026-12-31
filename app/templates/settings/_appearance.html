@@ -1,0 +1,30 @@
+{% from "_macros.html" import icon %}
+<div class="card divide-y">
+  <fieldset class="p-5">
+    <legend class="float-left mb-3 w-full text-sm font-medium">Mode</legend>
+    <div class="clear-both grid max-w-md grid-cols-2 gap-3">
+      {% for value, label, name in [("dark", "Dark", "moon"), ("light", "Light", "sun")] %}
+      <button type="button" class="choice flex min-h-14 items-center gap-3 rounded-lg border px-4 hover:bg-muted/50" data-appearance="mode" data-value="{{ value }}" aria-pressed="false">
+        {{ icon(name, "text-muted-foreground") }}<span class="text-sm font-medium">{{ label }}</span><span class="ml-auto text-primary-text" data-selected>{{ icon("check") }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset class="p-5">
+    <legend class="float-left mb-3 w-full text-sm font-medium">Accent colour</legend>
+    <div class="clear-both grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {% for value in ["violet", "emerald", "cobalt", "amber", "rose"] %}
+      <button type="button" class="choice flex min-h-14 items-center gap-3 rounded-lg border px-4 hover:bg-muted/50" data-appearance="accent" data-value="{{ value }}" aria-pressed="false">
+        <span class="size-5 shrink-0 rounded-full bg-primary" data-accent="{{ value }}"></span><span class="text-sm font-medium">{{ value|capitalize }}</span><span class="ml-auto text-primary-text" data-selected>{{ icon("check") }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="mt-4 flex max-w-md flex-wrap items-center gap-3">
+      <label class="label mb-0" for="accent-picker">Custom colour</label>
+      <input class="size-10 cursor-pointer rounded-lg border border-control bg-card p-1" id="accent-picker" type="color" value="#7c3aed">
+      <span class="font-mono text-sm text-muted-foreground" id="accent-hex">#7c3aed</span>
+    </div>
+    <p class="hint">Pick any colour. The presets stay available if you want to switch back.</p>
+  </fieldset>
+  <p class="p-5 text-sm text-muted-foreground">Saved in this browser.</p>
+</div>

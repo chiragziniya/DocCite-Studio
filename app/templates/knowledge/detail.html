@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ row.item.title }} · {{ app_name }}{% endblock %}
+{% block heading %}
+<a class="text-sm text-muted-foreground hover:text-foreground max-sm:hidden" href="/knowledge">Knowledge</a>
+{{ icon("chevron-right", "text-muted-foreground max-sm:hidden") }}
+<h1 class="truncate text-base font-semibold sm:text-lg">{{ row.item.title }}</h1>
+{% endblock %}
+{% block content %}
+{% set item = row.item %}
+<div class="mx-auto max-w-7xl p-4 sm:p-6">
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    {% include "knowledge/_status.html" %}
+    <div class="flex flex-wrap gap-2">
+      {% if item.storage_key and item.status != "deleting" %}<a class="btn" href="/api/knowledge/{{ item.id }}/download" download>{{ icon("download") }}Download original</a>{% endif %}
+      {% if item.status in ("ready", "failed") %}
+      <button type="button" class="btn" data-action="/api/knowledge/{{ item.id }}/reindex" data-next="reload">{{ icon("refresh-cw") }}{{ "Retry indexing" if item.status == "failed" else "Reindex" }}</button>
+      {% endif %}
+      <button type="button" class="btn btn-danger" data-action="/api/knowledge/{{ item.id }}" data-method="DELETE" data-next="/knowledge" data-confirm="{{ ui.delete_warning(item.title) }}" data-confirm-label="Delete">{{ icon("trash-2") }}Delete</button>
+    </div>
+  </div>
+  <div id="page-notice" class="mb-4" role="status" hidden></div>
+
+  <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="space-y-4">
+      {% if item.status != "deleting" %}
+      <section class="card" aria-labelledby="edit-title">
+        <div class="card-head"><h2 id="edit-title">{{ "Edit note" if item.kind == "manual" else "Title" }}</h2></div>
+        {% if item.kind == "manual" and row.busy %}
+        <p class="px-5 py-4 text-sm text-muted-foreground">You can edit the text again when indexing has finished.</p>
+        {% else %}
+        <form class="p-5 {{ 'space-y-4' if item.kind == 'manual' else 'flex flex-wrap items-end gap-2' }}" data-api="/api/knowledge/{{ item.id }}" data-method="PATCH" data-next="/knowledge/{{ item.id }}">
+          <div data-notice role="alert" class="w-full" hidden></div>
+          <div class="grow">
+            <label class="{{ 'label' if item.kind == 'manual' else 'sr-only' }}" for="title">Title</label>
+            <input class="field" id="title" name="title" value="{{ item.title }}" maxlength="200" required>
+          </div>
+          {% if item.kind == "manual" %}
+          <div>
+            <label class="label" for="text">Text</label>
+            <textarea class="field" id="text" name="text" rows="14" required>
+{{ item.manual_text }}</textarea>
+            <p class="hint">Changing the text indexes it again. Until that succeeds, chat uses the previous version.</p>
+          </div>
+          {% endif %}
+          <button class="btn btn-primary" type="submit">Save</button>
+        </form>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% if item.kind == "upload" %}
+      <section class="card" aria-labelledby="preview-title">
+        <div class="card-head"><h2 id="preview-title">Extracted text</h2>{% if item.preview_text and item.preview_text|length >= 20000 %}<span class="text-sm text-muted-foreground">Beginning only</span>{% endif %}</div>
+        {% if item.preview_text %}
+        <pre class="max-h-[32rem] overflow-auto p-5 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap" tabindex="0">{{ item.preview_text }}</pre>
+        {% else %}
+        <p class="px-5 py-4 text-sm text-muted-foreground">No text has been extracted yet.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+    <section class="card" aria-labelledby="details-title">
+      <div class="card-head"><h2 id="details-title">Details</h2></div>
+      <dl class="space-y-3.5 p-5 text-sm [&_dd]:mt-0.5 [&_dd]:font-medium [&_dd]:break-words [&_dt]:text-xs [&_dt]:text-muted-foreground">
+        <div><dt>Type</dt><dd class="flex items-center gap-2">{{ icon(source_icons[item.source_type], "text-muted-foreground") }}{{ source_labels[item.source_type] }}</dd></div>
+        {% if item.original_filename %}<div><dt>File name</dt><dd>{{ item.original_filename }}</dd></div>{% endif %}
+        <div><dt>Size</dt><dd>{{ item.byte_size|filesize }}</dd></div>
+        <div><dt>Added</dt><dd>{{ ui.time(item.created_at) }}</dd></div>
+        <div><dt>Updated</dt><dd>{{ ui.time(item.updated_at) }}</dd></div>
+        {% if row.active %}
+        <div><dt>Chunks</dt><dd>{{ row.active.chunk_count }} ({{ row.active.chunk_size }} characters, {{ row.active.chunk_overlap }} overlap)</dd></div>
+        <div><dt>Embedding</dt><dd>{{ row.active.embedding_model }} ({{ row.active.embedding_dimension }})</dd></div>
+        <div><dt>Vector store</dt><dd>{{ row.active.provider }}{% if row.active.index_identity != target.identity %} (needs a rebuild){% endif %}</dd></div>
+        {% endif %}
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

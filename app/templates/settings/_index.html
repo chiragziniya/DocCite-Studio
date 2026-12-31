@@ -1,0 +1,23 @@
+{% from "_macros.html" import icon %}
+<div class="card divide-y text-sm">
+  <dl class="grid gap-4 p-5 sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-medium [&_dd]:break-all [&_dt]:text-xs [&_dt]:text-muted-foreground">
+    <div><dt>Provider</dt><dd>{{ settings.vector_store }}</dd></div>
+    <div><dt>Collection</dt><dd>{{ target.name }}</dd></div>
+  </dl>
+  <div class="space-y-3 p-5">
+    <p class="text-muted-foreground">
+      {% if settings.vector_store == "chroma" %}Chroma stores vectors in the data directory on this machine. To use pgvector, set <code>VECTOR_STORE</code> in <code>.env</code>, install the matching extra, restart and rebuild the index.
+      {% else %}Vectors are stored in PostgreSQL with the pgvector extension.{% endif %}
+    </p>
+    {% if settings.incompatible_items %}<p class="notice notice-warn">{{ settings.incompatible_items }} {{ "item was" if settings.incompatible_items == 1 else "items were" }} indexed with another provider or embedding model.</p>{% endif %}
+    {% if settings.outdated_items %}<p class="notice notice-warn">{{ settings.outdated_items }} {{ "item uses" if settings.outdated_items == 1 else "items use" }} other chunk settings. {{ "It is" if settings.outdated_items == 1 else "They are" }} still searchable.</p>{% endif %}
+    {% if settings.leftover_revisions %}<p class="text-muted-foreground">Vectors from {{ settings.leftover_revisions }} earlier {{ "revision" if settings.leftover_revisions == 1 else "revisions" }} remain in a previously configured index. <code>docs/VECTOR_DATABASES.md</code> explains how to remove them.</p>{% endif %}
+  </div>
+  <div class="p-5">
+    <div id="index-notice" class="mb-4" role="status" hidden></div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="btn" data-action="/api/settings/test" data-body='{"target": "vector_store"}' data-notice-target="index-notice" data-busy-label="Testing…">Test connection</button>
+      <button type="button" class="btn" data-action="/api/knowledge/reindex-all" data-next="/knowledge" data-notice-target="index-notice" data-confirm="Rebuild the index for every document? Chunks without a saved embedding are sent to Gemini, which uses your quota." data-confirm-label="Rebuild">{{ icon("refresh-cw") }}Rebuild index</button>
+    </div>
+  </div>
+</div>

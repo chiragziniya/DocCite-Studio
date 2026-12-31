@@ -1,0 +1,16 @@
+{
+  "name": "doccite-studio-frontend",
+  "private": true,
+  "description": "Builds the Tailwind stylesheet and vendors HTMX, icons and the font. Not needed at runtime.",
+  "scripts": {
+    "build": "tailwindcss -i src/app.css -o ../app/static/css/app.css --minify && node vendor.mjs",
+    "watch": "tailwindcss -i src/app.css -o ../app/static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "6.0.1",
+    "@tailwindcss/cli": "4.3.5",
+    "htmx.org": "2.0.11",
+    "lucide-static": "1.97.0",
+    "tailwindcss": "4.3.5"
+  }
+}

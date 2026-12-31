@@ -1,0 +1,17 @@
+{% import "_macros.html" as ui %}
+<nav id="conversations" aria-label="Conversations">
+  {% if conversations %}
+  <ul>
+    {% for item in conversations %}
+    <li><a class="block border-l-2 border-transparent px-4 py-3 hover:bg-muted/50 aria-[current=page]:border-primary aria-[current=page]:bg-muted" href="/chat/{{ item.id }}" {% if current == item.id %}aria-current="page"{% endif %}>
+      <span class="block truncate text-sm font-medium" title="{{ item.title }}">{{ item.title }}</span>
+      <span class="mt-0.5 block truncate text-xs text-muted-foreground">{{ previews.get(item.id, "No messages yet") }}</span>
+      <span class="mt-1 block text-xs text-muted-foreground">{{ ui.time(item.updated_at) }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% if conversation_total > conversations|length %}<p class="px-4 py-3 text-xs text-muted-foreground">Showing the latest {{ conversations|length }} of {{ conversation_total }}. Search to find older ones.</p>{% endif %}
+  {% else %}
+  {{ ui.empty("message-square", "No matches" if conversation_query else "No conversations yet", "" if conversation_query else "Your questions will be listed here.") }}
+  {% endif %}
+</nav>

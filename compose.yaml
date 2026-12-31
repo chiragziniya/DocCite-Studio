@@ -1,0 +1,56 @@
+# docker compose up --build                       SQLite and Chroma, nothing else needed
+# docker compose --profile pgvector up --build    adds PostgreSQL with pgvector
+#
+# See docs/DEPLOYMENT.md before exposing this to a network.
+services:
+  app:
+    build:
+      context: .
+      args:
+        EXTRAS: ${DOCKER_EXTRAS:-}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Paths inside the container. The values in .env are meant for running without Docker.
+      DATA_DIR: /data
+      CHROMA_PERSIST_DIR: /data/chroma
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:${APP_PORT:-8000}}
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-sqlite:////data/openrag.db}
+      PGVECTOR_URL: ${DOCKER_PGVECTOR_URL:-}
+    ports:
+      # Only this machine can connect. Put an HTTPS reverse proxy in front for anything else.
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - openrag-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  postgres:
+    profiles: [pgvector]
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: openrag
+      POSTGRES_DB: openrag
+      # An empty value makes the postgres image refuse to start, on purpose.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      # PostgreSQL 18 images keep their data in a versioned directory below this path.
+      - openrag-postgres:/var/lib/postgresql
+      - ./scripts/enable-pgvector.sql:/docker-entrypoint-initdb.d/enable-pgvector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U openrag -d openrag"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  openrag-data:
+  openrag-postgres:

@@ -1,0 +1,12 @@
+{% import "_macros.html" as ui %}
+<div id="item-status" {% if row.busy %}hx-get="/partials/knowledge/{{ row.item.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <div class="flex flex-wrap items-center gap-3 text-sm" role="status">
+    {{ ui.status_badge(row, progress.get(row.item.id)) }}
+    {% if row.item.status in ("pending", "processing") %}
+    <span class="text-muted-foreground">{{ "The previous version stays searchable until this finishes." if row.active else "It becomes searchable when indexing finishes." }}{% if progress.get(row.item.id, (0, 0))[1] > 50 %} Large documents pause for about a minute whenever Gemini’s per-minute limit is reached. You can close this page; finished chunks are saved.{% endif %}</span>
+    {% endif %}
+  </div>
+  {% if row.item.last_error %}
+  <p class="notice notice-error mt-3">{{ row.item.last_error }}{% if row.active %} The previous version is still searchable.{% endif %}</p>
+  {% endif %}
+</div>

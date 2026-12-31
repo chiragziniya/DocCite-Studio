@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Create the owner account · {{ app_name }}{% endblock %}
+{% block auth_content %}
+{% set head_title = "Create the owner account" %}
+{% set head_text = "This is the only account. It is stored on this server, and registration closes once it exists. There is no password recovery by email, so keep the password somewhere safe." %}
+{% include "auth/_head.html" %}
+  <form class="space-y-4" data-api="/api/auth/setup" data-next="/">
+    <div data-notice role="alert" hidden></div>
+    {% if needs_token %}
+    <div>
+      <label class="label" for="setup_token">Setup token</label>
+      <input class="field" id="setup_token" name="setup_token" type="password" autocomplete="off" required>
+      <p class="hint">The value of <code>SETUP_TOKEN</code> on the server.</p>
+    </div>
+    {% endif %}
+    <div>
+      <label class="label" for="username">Username</label>
+      <input class="field" id="username" name="username" autocomplete="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9._\-]+" title="Letters, digits, dots, dashes and underscores" autofocus required>
+    </div>
+    <div>
+      <label class="label" for="password">Password</label>
+      <input class="field" id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" aria-describedby="password-hint" required>
+      <p class="hint" id="password-hint">At least 12 characters.</p>
+    </div>
+    <div>
+      <label class="label" for="password_confirm">Confirm password</label>
+      <input class="field" id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" maxlength="256" required>
+    </div>
+    <button class="btn btn-primary min-h-10 w-full" type="submit">Create account</button>
+  </form>
+{% endblock %}

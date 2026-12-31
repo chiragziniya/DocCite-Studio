@@ -1,0 +1,36 @@
+<div class="card divide-y text-sm">
+  <dl class="grid gap-4 p-5 sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-medium [&_dt]:text-xs [&_dt]:text-muted-foreground">
+    <div>
+      <dt>API key</dt>
+      <dd>
+        <span class="badge {{ 'badge-good' if settings.gemini_configured else 'badge-warn' }}">{{ "Configured" if settings.gemini_configured else "Missing" }}</span>
+        {% if settings.gemini_key_source == "settings" %}<span class="mt-1 block text-xs font-normal text-muted-foreground">Saved in Settings</span>
+        {% elif settings.gemini_key_source == "environment" %}<span class="mt-1 block text-xs font-normal text-muted-foreground">From the environment</span>{% endif %}
+      </dd>
+    </div>
+    <div><dt>Chat model</dt><dd>{{ settings.chat_model }}</dd></div>
+    <div><dt>Embedding model</dt><dd>{{ settings.embedding_model }}</dd></div>
+    <div><dt>Dimensions</dt><dd class="tabular-nums">{{ settings.embedding_dimension }}</dd></div>
+  </dl>
+  <form class="divide-y" data-api="/api/settings/gemini-key" data-method="PUT" data-next="reload">
+    <div class="max-w-md space-y-4 p-5">
+      <div data-notice role="alert" hidden></div>
+      <div>
+        <label class="label" for="api_key">Gemini API key</label>
+        <input class="field" id="api_key" name="api_key" type="password" autocomplete="off" minlength="20" maxlength="256" required>
+        <p class="hint">Create a key at <a class="link" href="https://aistudio.google.com/apikey" rel="noreferrer">Google AI Studio</a>. It is stored encrypted and never shown again. A key saved here is used instead of <code>GOOGLE_API_KEY</code>.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 px-5 py-3">
+      {% if settings.gemini_key_source == "settings" %}
+      <button type="button" class="btn" data-action="/api/settings/gemini-key" data-method="DELETE" data-confirm="Remove the saved Gemini API key?" data-confirm-label="Remove" data-next="reload">Remove saved key</button>
+      {% endif %}
+      <button class="btn btn-primary" type="submit">Save key</button>
+    </div>
+  </form>
+  <p class="p-5 text-muted-foreground">Change <code>EMBEDDING_MODEL</code> or <code>EMBEDDING_DIMENSION</code> in <code>.env</code> and restart. A different embedding model or dimension also needs an index rebuild. If you change <code>SECRET_KEY</code>, save the Gemini key again.</p>
+  <div class="p-5">
+    <div id="gemini-notice" class="mb-4" role="status" hidden></div>
+    <button type="button" class="btn" data-action="/api/settings/test" data-body='{"target": "gemini"}' data-notice-target="gemini-notice" data-busy-label="Testing…" {% if not settings.gemini_configured %}disabled{% endif %}>Test connection</button>
+  </div>
+</div>

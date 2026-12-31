@@ -1,0 +1,48 @@
+<form class="card divide-y" data-api="/api/settings" data-method="PATCH" data-next="reload">
+  <div class="space-y-5 p-5">
+    <div data-notice role="alert" hidden></div>
+    <div>
+      <label class="label" for="chat_model">Chat model</label>
+      <select class="field max-w-sm" id="chat_model" name="chat_model">
+        {% for model in settings.chat_models %}<option {% if model == settings.chat_model %}selected{% endif %}>{{ model }}</option>{% endfor %}
+      </select>
+      <p class="hint">Takes effect with the next question.</p>
+    </div>
+    <div>
+      <label class="label" for="retrieval_top_k">Passages per question</label>
+      <input class="field max-w-28" id="retrieval_top_k" name="retrieval_top_k" type="number" min="1" max="20" value="{{ settings.retrieval_top_k }}" required>
+      <p class="hint">How many passages Gemini gets to read. Takes effect with the next question.</p>
+    </div>
+  </div>
+  <div class="p-5">
+    <div class="grid max-w-sm grid-cols-2 gap-4">
+      <div>
+        <label class="label" for="chunk_size">Chunk size</label>
+        <input class="field" id="chunk_size" name="chunk_size" type="number" min="100" max="{{ settings.max_chunk_size }}" value="{{ settings.chunk_size }}" required>
+      </div>
+      <div>
+        <label class="label" for="chunk_overlap">Overlap</label>
+        <input class="field" id="chunk_overlap" name="chunk_overlap" type="number" min="0" max="{{ settings.max_chunk_size - 1 }}" value="{{ settings.chunk_overlap }}" required>
+      </div>
+    </div>
+    <p class="hint">In characters. Applies to documents indexed from now on; <a class="link" href="/settings/index">rebuild the index</a> to apply it to existing ones.</p>
+    {% if settings.outdated_items %}<p class="notice notice-warn mt-4">{{ settings.outdated_items }} {{ "item uses" if settings.outdated_items == 1 else "items use" }} other chunk settings. {{ "It is" if settings.outdated_items == 1 else "They are" }} still searchable.</p>{% endif %}
+  </div>
+  <div class="flex justify-end px-5 py-3"><button class="btn btn-primary" type="submit">Save</button></div>
+</form>
+<form class="card mt-4 divide-y" data-api="/api/settings/prompt" data-method="PATCH" data-next="reload">
+  <div class="space-y-4 p-5">
+    <div id="prompt-notice" data-notice role="alert" hidden></div>
+    <div>
+      <label class="label" for="system_prompt">Answer prompt</label>
+      <textarea class="field min-h-64 font-mono text-sm" id="system_prompt" name="system_prompt" maxlength="8000" required>{{ settings.system_prompt }}</textarea>
+      <p class="hint">Sent to Gemini with every question. Takes effect with the next question.{% if settings.system_prompt_is_default %} This is the default prompt.{% else %} This prompt was saved in Settings.{% endif %}</p>
+    </div>
+  </div>
+  <div class="flex flex-wrap justify-end gap-2 px-5 py-3">
+    {% if not settings.system_prompt_is_default %}
+    <button type="button" class="btn" data-action="/api/settings/prompt" data-method="DELETE" data-next="reload" data-notice-target="prompt-notice">Restore default</button>
+    {% endif %}
+    <button class="btn btn-primary" type="submit">Save prompt</button>
+  </div>
+</form>

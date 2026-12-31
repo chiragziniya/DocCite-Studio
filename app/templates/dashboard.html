@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set page_title = "Overview" %}
+{% block title %}Overview · {{ app_name }}{% endblock %}
+{% block content %}
+{% set steps = [
+  (stats.gemini_configured, "Connect Gemini", "Add your Gemini API key in Settings.", "/settings/gemini", "Add key"),
+  (stats.indexed > 0, "Add knowledge", "Upload a document or write a note.", "/knowledge", "Add"),
+  (stats.conversations > 0, "Ask your first question", "Ask a question about the documents you added.", "/chat", "Open chat")] %}
+{% set done = steps|selectattr(0)|list|length %}
+<div class="mx-auto max-w-7xl p-4 sm:p-6">
+  {{ ui.setup_notices(stats.gemini_configured, stats.rebuild_required) }}
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-muted-foreground">
+      {% if stats.indexed %}{{ stats.indexed }} {{ "document is" if stats.indexed == 1 else "documents are" }} ready to answer questions.{% else %}Add your first document to get started.{% endif %}
+    </p>
+    <div class="flex gap-2">
+      <a class="btn" href="/knowledge?add=files">{{ icon("upload") }}Upload</a>
+      <a class="btn btn-primary" href="/chat">{{ icon("message-square-plus") }}New chat</a>
+    </div>
+  </div>
+
+  <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    {% for label, value, name, href, bad in [
+      ("Indexed", stats.indexed, "library", "/knowledge?status=ready", False),
+      ("Searchable chunks", stats.chunks, "layers", "/settings/index", False),
+      ("Conversations", stats.conversations, "message-square", "/chat", False),
+      ("In progress", stats.waiting, "refresh-cw", "/knowledge", False),
+      ("Failed", stats.failed, "circle-alert", "/knowledge?status=failed", stats.failed > 0)] %}
+    <div class="card relative p-4 transition-colors hover:bg-muted/50 {% if loop.last %}max-lg:col-span-2{% endif %}">
+      <dt class="flex items-center gap-2 text-xs font-medium text-muted-foreground">{{ icon(name, "size-3.5" ~ (" text-critical" if bad else "")) }}{{ label }}</dt>
+      <dd class="mt-2 text-2xl leading-none font-semibold tracking-tight tabular-nums {{ 'text-critical' if bad }}"><a class="after:absolute after:inset-0" href="{{ href }}">{{ "{:,}".format(value) }}</a></dd>
+    </div>
+    {% endfor %}
+  </dl>
+
+  {% if done < 3 %}
+  <section class="card mt-4" aria-labelledby="setup-title">
+    <div class="card-head">
+      <h2 id="setup-title">Get started</h2>
+      <span class="text-sm text-muted-foreground tabular-nums">{{ done }} of 3 done</span>
+    </div>
+    <div class="px-5 pt-4"><progress class="meter" value="{{ done }}" max="3" aria-label="Setup progress"></progress></div>
+    <ol class="divide-y px-5">
+      {% for complete, title, text, href, action in steps %}
+      <li class="flex items-center gap-3 py-3">
+        <span class="flex size-6 shrink-0 items-center justify-center rounded-full border {{ 'border-good/40 bg-good/10 text-good' if complete else 'text-muted-foreground' }} text-xs font-medium">{% if complete %}{{ icon("check", "size-3.5") }}{% else %}{{ loop.index }}{% endif %}</span>
+        <div class="min-w-0 grow">
+          <p class="text-sm font-medium {{ 'text-muted-foreground' if complete }}">{{ title }}{% if complete %}<span class="sr-only"> (done)</span>{% endif %}</p>
+          {% if not complete %}<p class="text-sm text-muted-foreground">{{ text }}</p>{% endif %}
+        </div>
+        {% if not complete %}<a class="btn" href="{{ href }}">{{ action }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section class="card" aria-labelledby="recent-chats">
+      <div class="card-head"><h2 id="recent-chats">Recent conversations</h2><a class="btn btn-ghost" href="/chat">Open chat{{ icon("arrow-right") }}</a></div>
+      {% if conversations %}
+      <ul class="p-2">
+        {% for item in conversations %}
+        <li><a class="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted" href="/chat/{{ item.id }}">
+          <span class="tile tile-muted">{{ icon("message-square") }}</span>
+          <span class="min-w-0 grow">
+            <span class="block truncate text-sm font-medium">{{ item.title }}</span>
+            <span class="block truncate text-xs text-muted-foreground">{{ previews.get(item.id, "No messages yet") }}</span>
+          </span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty("message-square", "No conversations yet", "Questions you ask are kept here.") }}
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="recent-knowledge">
+      <div class="card-head"><h2 id="recent-knowledge">Recent knowledge</h2><a class="btn btn-ghost" href="/knowledge">Open library{{ icon("arrow-right") }}</a></div>
+      {% if rows %}
+      <ul class="p-2">
+        {% for row in rows %}
+        <li><a class="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted" href="/knowledge/{{ row.item.id }}">
+          <span class="tile tile-muted">{{ icon(source_icons[row.item.source_type]) }}</span>
+          <span class="min-w-0 grow">
+            <span class="block truncate text-sm font-medium">{{ row.item.title }}</span>
+            <span class="block truncate text-xs text-muted-foreground">{{ source_labels[row.item.source_type] }} · {{ ui.time(row.item.created_at) }}</span>
+          </span>
+          {{ ui.status_badge(row) }}
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty("library", "Nothing here yet", "Upload a document or write down what you know.") }}
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="types">
+      <div class="card-head"><h2 id="types">Library by type</h2><span class="text-sm text-muted-foreground tabular-nums">{{ stats.total }} total</span></div>
+      {% if types %}
+      <ul class="space-y-4 p-5">
+        {% for type, count in types %}
+        <li>
+          <div class="mb-1.5 flex items-center justify-between text-sm">
+            <span class="flex items-center gap-2">{{ icon(source_icons[type], "text-muted-foreground") }}{{ source_labels[type] }}</span>
+            <span class="text-muted-foreground tabular-nums">{{ count }}</span>
+          </div>
+          <progress class="meter" value="{{ count }}" max="{{ stats.total }}" aria-label="{{ source_labels[type] }}: {{ count }} of {{ stats.total }}"></progress>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty("layers", "No documents to count") }}
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="system">
+      <div class="card-head"><h2 id="system">System</h2><a class="btn btn-ghost" href="/settings">Settings{{ icon("arrow-right") }}</a></div>
+      <dl class="divide-y px-5 text-sm">
+        {% for name, label, value in [
+          ("key-round", "Gemini key", "Configured" if stats.gemini_configured else "Missing"),
+          ("sparkles", "Chat model", settings.chat_model),
+          ("layers", "Embedding model", settings.embedding_model),
+          ("database", "Vector store", stats.vector_store)] %}
+        <div class="flex items-center gap-3 py-3"><dt class="flex grow items-center gap-3 text-muted-foreground">{{ icon(name) }}{{ label }}</dt><dd class="text-right font-medium break-all">{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% macro icon(name, class="") -%}
+<svg class="icon {{ class }}" aria-hidden="true"><use href="/static/vendor/icons.svg#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro status_badge(row, progress=None) -%}
+{%- set styles = {
+  "ready": ("badge-good", "Ready"),
+  "pending": ("badge-idle", "Waiting"),
+  "processing": ("badge-busy", "Indexing"),
+  "failed": ("badge-bad", "Failed"),
+  "deleting": ("badge-warn", "Deleting"),
+} -%}
+{%- set style, label = styles[row.item.status] -%}
+{%- set broken = row.item.status == "deleting" and row.item.last_error -%}
+<span class="badge {{ 'badge-bad' if broken else style }}">{% if row.busy %}{{ icon("loader-circle", "size-3 motion-safe:animate-spin") }}{% endif %}{{ "Deletion failed" if broken else label }}{% if progress and row.item.status == "processing" %} <span class="tabular-nums">{{ progress[0] }}/{{ progress[1] }}</span>{% endif %}</span>
+{%- endmacro %}
+
+{% macro time(value) -%}
+<time datetime="{{ value.isoformat() }}">{{ value|datetime }}</time>
+{%- endmacro %}
+
+{% macro empty(name, title, hint="") %}
+<div class="empty">
+  <span class="tile tile-muted mb-3 rounded-full">{{ icon(name) }}</span>
+  <p class="font-medium">{{ title }}</p>
+  {% if hint %}<p class="mt-1 max-w-sm text-sm text-muted-foreground">{{ hint }}</p>{% endif %}
+  {{ caller() if caller }}
+</div>
+{% endmacro %}
+
+{% macro setup_notices(gemini_configured, rebuild_required) %}
+{% if not gemini_configured %}
+<div class="notice notice-warn mb-5 flex gap-3">
+  {{ icon("triangle-alert", "mt-0.5 text-warning") }}
+  <p><strong>Gemini is not configured.</strong> Add your API key under <a class="link" href="/settings/gemini">Settings → Google Gemini</a>.
+  You can look around without it, but indexing and chat need the key.</p>
+</div>
+{% endif %}
+{% if rebuild_required %}
+<div class="notice notice-warn mb-5 flex gap-3">
+  {{ icon("triangle-alert", "mt-0.5 text-warning") }}
+  <p><strong>The index must be rebuilt.</strong> The vector store or embedding model has changed since your knowledge was
+  indexed. Chat is paused until you rebuild it under <a class="link" href="/settings/index">Vector index</a>.</p>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro delete_warning(title) -%}
+Delete “{{ title }}”? Its text, vectors and stored file are removed. Excerpts quoted in past chats stay until you delete those chats.
+{%- endmacro %}

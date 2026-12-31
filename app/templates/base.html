@@ -1,0 +1,93 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "selfRequestsOnly": true}'>
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <script src="/static/js/theme.js"></script>
+  <link rel="icon" href="{{ app_logo|default('/static/favicon.svg') }}">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body class="h-full">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-popover focus:p-2">Skip to content</a>
+  {% if auth %}
+  <div class="flex h-dvh overflow-hidden">
+    <button type="button" id="sidebar-backdrop" class="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close menu" data-sidebar="close" hidden></button>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r bg-card max-lg:invisible max-lg:-translate-x-full max-lg:transition-transform lg:static lg:w-60 lg:shrink-0">
+      <div class="flex h-14 shrink-0 items-center justify-between border-b px-4">
+        <a href="/" class="flex min-w-0 items-center gap-2.5">
+          {% if app_logo|default('/static/favicon.svg') != '/static/favicon.svg' %}
+          <img class="size-8 shrink-0 rounded-lg object-cover" src="{{ app_logo }}" alt="">
+          {% else %}
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">{{ icon("layers") }}</span>
+          {% endif %}
+          <span class="truncate text-sm font-semibold">{{ app_name }}</span>
+        </a>
+        <button type="button" class="btn btn-ghost btn-icon lg:hidden" aria-label="Close menu" data-sidebar="close">{{ icon("x") }}</button>
+      </div>
+      <nav class="grow overflow-y-auto px-3 py-4" aria-label="Main">
+        <ul class="space-y-1">
+          {% for key, label, href, name in [("dashboard", "Overview", "/", "layout-dashboard"), ("chat", "Chat", "/chat", "message-square"), ("knowledge", "Knowledge", "/knowledge", "library")] %}
+          <li><a class="nav-link" href="{{ href }}" {% if section == key %}aria-current="page"{% endif %}>{{ icon(name) }}{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+        <div class="my-4 border-t"></div>
+        <a class="nav-link" href="/settings" {% if section == "settings" %}aria-current="page"{% endif %}>{{ icon("settings") }}Settings</a>
+      </nav>
+      <div class="shrink-0 border-t p-3">
+        <details class="relative" data-menu>
+          <summary class="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted">
+            <span class="avatar">{{ auth.username[0]|upper }}</span>
+            <span class="min-w-0 grow">
+              <span class="block truncate text-sm font-medium">{{ auth.username }}</span>
+              <span class="block text-xs text-muted-foreground">Owner</span>
+            </span>
+            {{ icon("chevrons-up-down", "text-muted-foreground") }}
+          </summary>
+          <div class="menu inset-x-0 bottom-full mb-2">
+            <a class="menu-item" href="/settings/appearance">{{ icon("palette", "text-muted-foreground") }}Appearance</a>
+            <a class="menu-item" href="/settings/security">{{ icon("shield-check", "text-muted-foreground") }}Change password</a>
+            <div class="my-1 border-t"></div>
+            <button type="button" class="menu-item" data-action="/api/auth/logout" data-next="/login">{{ icon("log-out", "text-muted-foreground") }}Sign out</button>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <div class="flex min-w-0 grow flex-col">
+      <header class="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-6">
+        <button type="button" class="btn btn-ghost btn-icon lg:hidden" aria-label="Open menu" aria-controls="sidebar" data-sidebar="open">{{ icon("menu", "size-5") }}</button>
+        <div class="flex min-w-0 grow items-center gap-2">
+          {% block heading %}<h1 class="truncate text-base font-semibold sm:text-lg">{{ page_title }}</h1>{% endblock %}
+        </div>
+        <a href="/settings/gemini" class="badge max-sm:hidden {{ 'badge-good' if gemini_configured else 'badge-warn' }}">{{ icon("circle-check" if gemini_configured else "circle-alert", "size-3") }}{{ "Gemini key set" if gemini_configured else "Gemini key missing" }}</a>
+        <button type="button" class="btn btn-ghost btn-icon" data-toggle-mode aria-label="Switch between dark and light mode">{{ icon("moon", "not-dark:hidden") }}{{ icon("sun", "dark:hidden") }}</button>
+      </header>
+      <main id="main" class="min-h-0 grow {% block main_class %}overflow-y-auto{% endblock %}">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-text">
+    <div class="flex gap-4">
+      <span class="tile bg-critical/10 text-critical">{{ icon("triangle-alert") }}</span>
+      <p id="confirm-text" data-confirm-text class="min-w-0 pt-1.5 text-sm break-words"></p>
+    </div>
+    <form method="dialog" class="mt-6 flex justify-end gap-2">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn btn-danger" value="ok" data-confirm-ok>Confirm</button>
+    </form>
+  </dialog>
+  {% else %}
+  <main id="main" class="flex min-h-full items-center justify-center px-4 py-10" data-auth-page>
+    <div class="card w-full max-w-md p-6 sm:p-8">{% block auth_content %}{% endblock %}</div>
+  </main>
+  {% endif %}
+</body>
+</html>

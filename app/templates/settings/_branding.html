@@ -1,0 +1,40 @@
+{% from "_macros.html" import icon %}
+<div class="card divide-y">
+  <form class="divide-y" data-api="/api/settings/branding" data-method="PATCH" data-next="reload">
+    <div class="max-w-md space-y-4 p-5">
+      <div data-notice role="alert" hidden></div>
+      <div>
+        <label class="label" for="app_name">Name</label>
+        <input class="field" id="app_name" name="app_name" value="{{ settings.app_name }}" maxlength="80" required>
+        <p class="hint">Shown in the sidebar, browser tab and sign-in pages.</p>
+      </div>
+    </div>
+    <div class="flex justify-end px-5 py-3"><button class="btn btn-primary" type="submit">Save name</button></div>
+  </form>
+  <form class="divide-y" id="logo-form">
+    <div class="space-y-4 p-5">
+      <div id="logo-notice" data-notice role="alert" hidden></div>
+      <div class="flex items-center gap-4">
+        {% if settings.has_logo %}
+        <img class="size-14 rounded-xl border object-cover" src="{{ app_logo }}" alt="Current logo">
+        {% else %}
+        <span class="flex size-14 items-center justify-center rounded-xl bg-primary text-primary-foreground">{{ icon("layers") }}</span>
+        {% endif %}
+        <div>
+          <p class="text-sm font-medium">Logo</p>
+          <p class="mt-1 text-sm text-muted-foreground">PNG, JPEG or WebP, up to 512 KB. Shown in the sidebar and on the sign-in pages.</p>
+        </div>
+      </div>
+      <div>
+        <label class="label" for="logo">Upload a logo</label>
+        <input class="field" id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required>
+      </div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 px-5 py-3">
+      {% if settings.has_logo %}
+      <button type="button" class="btn" data-action="/api/settings/logo" data-method="DELETE" data-next="reload" data-notice-target="logo-notice">Remove logo</button>
+      {% endif %}
+      <button class="btn btn-primary" type="submit">Save logo</button>
+    </div>
+  </form>
+</div>

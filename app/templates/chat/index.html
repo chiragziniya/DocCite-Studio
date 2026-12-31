@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% import "chat/_macros.html" as chat %}
+{% set page_title = "Chat" %}
+{% block title %}{{ conversation.title if conversation else "New chat" }} · {{ app_name }}{% endblock %}
+{% block scripts %}<script src="/static/js/chat.js" defer></script>{% endblock %}
+{% block main_class %}overflow-hidden{% endblock %}
+{% block content %}
+{% set current = conversation.id if conversation else "" %}
+{% set can_chat = stats.gemini_configured and not stats.rebuild_required %}
+<div id="chat" class="flex h-full" data-conversation-id="{{ current }}">
+  <aside id="conversation-panel" class="flex w-full shrink-0 flex-col border-r bg-card max-md:hidden md:w-72 xl:w-80" aria-label="Conversation list">
+    <div class="flex shrink-0 gap-2 border-b p-3">
+      <form class="relative min-w-0 grow" role="search" hx-get="/partials/conversations" hx-target="#conversations" hx-swap="outerHTML" hx-trigger="submit, input delay:300ms from:#conversation-search">
+        {{ icon("search", "pointer-events-none absolute top-2.5 left-3 text-muted-foreground") }}
+        <label class="sr-only" for="conversation-search">Search conversations</label>
+        <input class="field pl-9" id="conversation-search" type="search" name="q" placeholder="Search" maxlength="200">
+        <input type="hidden" name="current" id="current-conversation" value="{{ current }}">
+      </form>
+      <a class="btn btn-icon" href="/chat" aria-label="New chat" title="New chat">{{ icon("message-square-plus") }}</a>
+    </div>
+    <div class="min-h-0 grow overflow-y-auto">{% include "chat/_conversations.html" %}</div>
+  </aside>
+
+  <section id="thread" class="flex min-h-0 min-w-0 grow flex-col" aria-labelledby="chat-title">
+    <div class="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 sm:px-5">
+      <button type="button" class="btn btn-ghost btn-icon md:hidden" data-show-conversations aria-label="Show conversations">{{ icon("message-square") }}</button>
+      <h2 id="chat-title" class="min-w-0 grow truncate">{{ conversation.title if conversation else "New chat" }}</h2>
+      {# Hidden for a new chat; chat.js reveals them once the conversation has an ID. #}
+      <div id="conversation-actions" class="flex shrink-0 gap-1" {% if not conversation %}hidden{% endif %}>
+        <button type="button" class="btn btn-ghost btn-icon" data-open-dialog="rename-dialog" aria-label="Rename conversation" title="Rename">{{ icon("pencil") }}</button>
+        <button type="button" class="btn btn-ghost btn-icon hover:text-critical" data-delete-conversation data-action="/api/conversations/{{ current }}" data-method="DELETE" data-next="/chat" data-notice-target="chat-notice" data-confirm="Delete this conversation?" data-confirm-label="Delete" aria-label="Delete conversation" title="Delete">{{ icon("trash-2") }}</button>
+      </div>
+    </div>
+
+    <div id="message-scroll" class="min-h-0 grow overflow-y-auto">
+      <div class="mx-auto flex min-h-full max-w-3xl flex-col px-4 py-6">
+        {{ ui.setup_notices(stats.gemini_configured, stats.rebuild_required) }}
+        {% if has_more %}<p class="mb-6 text-center text-sm text-muted-foreground">Earlier messages are not shown.</p>{% endif %}
+        {% if not messages %}
+        <div id="empty-chat" class="my-auto">
+          {% if stats.chunks %}
+          {{ ui.empty("sparkles", "What would you like to know?", "Answers come from your " ~ stats.indexed ~ " indexed " ~ ("document" if stats.indexed == 1 else "documents") ~ ".") }}
+          {% else %}
+          {% call ui.empty("library", "There is nothing to search yet", "Add a document first. Answers are based only on your knowledge.") %}<a class="btn btn-primary mt-5" href="/knowledge">Add knowledge</a>{% endcall %}
+          {% endif %}
+        </div>
+        {% endif %}
+        <div id="messages" class="space-y-6">
+          {% for message in messages %}{{ chat.user_message(message) if message.role == "user" else chat.assistant_message(message) }}{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="shrink-0 border-t bg-card">
+      <div class="mx-auto max-w-3xl px-4 py-3">
+        <div id="chat-notice" class="mb-3" role="alert" hidden></div>
+        <form id="composer" class="flex items-end gap-2">
+          <label class="sr-only" for="question">Your question</label>
+          <textarea class="field max-h-48 min-h-11 resize-none rounded-xl px-4 py-2.5" id="question" rows="1" maxlength="8000" placeholder="Ask about your knowledge" {% if can_chat %}autofocus{% else %}disabled{% endif %} required></textarea>
+          <button class="btn btn-primary btn-icon size-11 rounded-xl" id="send" type="submit" aria-label="Send" title="Send" {% if not can_chat %}disabled{% endif %}>{{ icon("arrow-up", "size-5") }}</button>
+          <button class="btn btn-icon size-11 rounded-xl" id="stop" type="button" aria-label="Stop" title="Stop" hidden>{{ icon("square") }}</button>
+        </form>
+        <p class="mt-2 text-xs text-muted-foreground">Your question and recent messages are sent to Google Gemini. Answers can be wrong.</p>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="rename-dialog" class="dialog" aria-labelledby="rename-title">
+    <h2 id="rename-title" class="text-base">Rename conversation</h2>
+    <form class="mt-4 space-y-4" data-api="/api/conversations/{{ current }}" data-method="PATCH" data-next="reload">
+      <div data-notice role="alert" hidden></div>
+      <div>
+        <label class="label" for="conversation-title">Title</label>
+        <input class="field" id="conversation-title" name="title" value="{{ conversation.title if conversation }}" maxlength="120" required>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button class="btn" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit">Rename</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+<template id="user-template">{{ chat.user_message() }}</template>
+<template id="assistant-template">{{ chat.assistant_message() }}</template>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set page_title = "Settings" %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-6xl p-4 sm:p-6">
+  {{ ui.setup_notices(settings.gemini_configured, settings.rebuild_required) }}
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <nav class="flex gap-1 max-lg:overflow-x-auto max-lg:pb-1 lg:flex-col" aria-label="Settings">
+      <a class="nav-link shrink-0" href="/settings" {% if panel == "overview" %}aria-current="page"{% endif %}>{{ icon("settings") }}Overview</a>
+      {% for key, label, name, _ in settings_sections %}
+      <a class="nav-link shrink-0" href="/settings/{{ key }}" {% if panel == key %}aria-current="page"{% endif %}>{{ icon(name) }}{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="min-w-0">
+      {% for key, label, _, description in settings_sections if key == panel %}
+      <div class="mb-5">
+        <h2 class="text-lg tracking-tight">{{ label }}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
+      </div>
+      {% endfor %}
+      {% include "settings/_" ~ panel ~ ".html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}
